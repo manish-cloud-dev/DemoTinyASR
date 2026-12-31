@@ -1,0 +1,53 @@
+name: Build TinyASR Android arm64 archive
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out app
+        uses: actions/checkout@v4
+
+      - name: Check out TinyASR
+        uses: actions/checkout@v4
+        with:
+          repository: dkaraush/tinyasr
+          path: tinyasr
+
+      - name: Install Rust and Android target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Install Android NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Build arm64 C-API archive
+        working-directory: tinyasr
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdkmanager "ndk;27.2.12479018"
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          echo "CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER=$TOOLCHAIN/aarch64-linux-android23-clang" >> "$GITHUB_ENV"
+          cargo build --release --features c-api --target aarch64-linux-android
+
+      - name: Stage archive and headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/cpp/prebuilt/arm64-v8a
+          cp tinyasr/target/aarch64-linux-android/release/libtinyasr.a \
+            app/src/main/cpp/prebuilt/arm64-v8a/
+          cp tinyasr/include/tinyasr.h tinyasr/include/tinylid.h \
+            app/src/main/cpp/prebuilt/arm64-v8a/
+
+      - name: Upload native build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tinyasr-android-arm64
+          path: app/src/main/cpp/prebuilt/arm64-v8a/
