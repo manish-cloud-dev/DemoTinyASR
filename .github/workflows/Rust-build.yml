@@ -26,8 +26,14 @@ jobs:
         with:
           targets: aarch64-linux-android
 
-      - name: Install Android NDK
-        uses: android-actions/setup-android@v3
+      # - name: Install Android NDK
+        # uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK tools
+        uses: android-actions/setup-android@v4
+        with:
+          packages: platform-tools
+
 
       - name: Build arm64 C-API archive
         working-directory: tinyasr
