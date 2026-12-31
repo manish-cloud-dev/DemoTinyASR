@@ -1,6 +1,10 @@
 name: Build TinyASR Android arm64 archive
 
 on:
+  push:
+    branches: [main11, master11]
+  pull_request:
+    branches: [main11, master11]
   workflow_dispatch:
 
 jobs:
