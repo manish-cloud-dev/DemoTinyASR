@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Bhasha Transcript</string>
+    <string name="app_description">On-device Hindi and English speech transcription</string>
+</resources>
