@@ -29,7 +29,7 @@ class SpeechViewModel {
         selectedLanguage = language
     }
 
-    fun setWordLimit(limit: Int) {
+    fun updateWordLimit(limit: Int) {
         wordLimit = limit.coerceAtLeast(1)
         if (wordCount(transcript) >= wordLimit) {
             status = RecognitionStatus.TRANSCRIPT_LIMIT
