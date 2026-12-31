@@ -30,12 +30,45 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
-      - name: Setup Android SDK & NDK
-        uses: android-actions/setup-android@v3
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
         with:
-          packages: "platforms;android-36 build-tools;36.0.0 ndk;27.2.12479018 cmake;3.22.1"
+          packages: platform-tools
 
-      - name: Setup Gradle
+      - name: Install Android SDK and NDK packages
+        run: |
+          sdkmanager --install \
+            "platforms;android-36" \
+            "build-tools;36.0.0" \
+            "ndk;27.2.12479018" \
+            "cmake;3.22.1"
+
+      - name: Set up Rust for Android arm64
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build TinyASR C API for Android arm64
+        working-directory: third_party/tinyasr
+        shell: bash
+        run: |
+          set -euo pipefail
+          NDK="$ANDROID_HOME/ndk/27.2.12479018"
+          TOOLCHAIN="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$TOOLCHAIN/aarch64-linux-android23-clang"
+          cargo build --release --features c-api --target aarch64-linux-android
+
+      - name: Stage TinyASR into app workspace
+        shell: bash
+        run: |
+          set -euo pipefail
+          DEST="app/src/main/cpp/prebuilt/arm64-v8a"
+          mkdir -p "$DEST"
+          cp third_party/tinyasr/target/aarch64-linux-android/release/libtinyasr.a "$DEST/"
+          cp third_party/tinyasr/include/tinyasr.h third_party/tinyasr/include/tinylid.h "$DEST/"
+          ls -lh "$DEST"
+
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.11.1"
